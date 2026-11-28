@@ -164,6 +164,10 @@ class MultivariateProbit:
           earlier.
 
         Results are clipped to [0, 1]. No backend ever falls back to another.
+        Within ``"orthant"``, rows its engine puts at or below 0 (deep tail,
+        true probability around 1e-6) are recomputed at ``resolution="ovus"``,
+        so a positive probability stays positive and its log finite (from
+        0.3.6; before, such rows returned exactly 0).
         ``dependence="pairwise"`` needs only bivariate probabilities, which
         are always computed in closed form, so it ignores this setting.
     n_quad : int, default=24

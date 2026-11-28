@@ -205,7 +205,8 @@ def lower_orthant(A, corr_stack, evaluator="quadrature", n_quad=24, resolution="
 
     ``n_quad`` is used only by ``"quadrature"``, ``resolution`` only by
     ``"orthant"`` and ``n_draws`` only by ``"ghk"``. A backend that cannot run as asked raises; nothing falls
-    back to another backend. Results are clipped to [0, 1].
+    back to another backend. Results are clipped to [0, 1]; ``"orthant"`` recomputes rows its engine puts at
+    or below 0 with its own ``resolution="ovus"`` (0.3.6).
     """
     A = np.atleast_2d(np.asarray(A, dtype=float))
     if evaluator == "quadrature":

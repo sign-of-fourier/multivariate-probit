@@ -69,7 +69,10 @@ MultivariateProbit(
 
 The speed/accuracy trade-off is the caller's. None of the backends falls back to
 another: one that cannot run as asked raises. All results are clipped to
-[0, 1]. `dependence="pairwise"` needs only bivariate probabilities, which are
+[0, 1]. Within `"orthant"`, rows its engine puts at or below 0 (deep tail, true
+probability around 1e-6) are recomputed at `resolution="ovus"`, so a positive
+probability stays positive and its log finite (from 0.3.6; before, such rows
+returned exactly 0). `dependence="pairwise"` needs only bivariate probabilities, which are
 always computed in closed form, so it is unaffected during fitting; joint
 queries on a pairwise fit still use the chosen backend.
 

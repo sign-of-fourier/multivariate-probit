@@ -228,3 +228,31 @@ def test_orthant_surgical_with_key(tmp_path):
         tmp_path=tmp_path,
     )
     assert out.returncode == 0, out.stderr
+
+
+@orthant_built
+@pytest.mark.skipif(not os.environ.get("ORTHANT_KEY"), reason="needs $ORTHANT_KEY")
+def test_orthant_tiny_probabilities_stay_positive(tmp_path):
+    # Grouped choice orthants with the chosen alternative fixed: some true P ~1e-6, where the engine
+    # returned exactly 0 before 0.3.6. Those rows now come back from resolution="ovus".
+    out = _run_orthant(
+        """
+        from multivariate_probit import orthant
+        g = np.random.default_rng(68); d = 16; J = d + 1
+        D = np.hstack([np.ones((d, 1)), -np.eye(d)])
+        up, cov = np.empty((300, d)), np.empty((300, d, d))
+        for i in range(300):
+            lv = [g.integers(0, m, J) for m in (4, 4, 2)]
+            Om = 0.25 * np.eye(J) + sum(w * (l[:, None] == l[None, :]) for w, l in zip((0.40, 0.20, 0.15), lv))
+            v = g.standard_normal(J)
+            up[i], cov[i] = v[0] - v[1:], D @ Om @ D.T
+        ov = orthant.cdf(up, cov, resolution="ovus")
+        for r in ("high", "highest"):
+            p = orthant.cdf(up, cov, resolution=r)
+            assert (p > 0).all(), (r, (p <= 0).sum())
+            assert (p == ov).sum() >= 1, r
+        """,
+        key=os.environ["ORTHANT_KEY"],
+        tmp_path=tmp_path,
+    )
+    assert out.returncode == 0, out.stderr

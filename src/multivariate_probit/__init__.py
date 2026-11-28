@@ -34,7 +34,7 @@ from .linear import ProbitRegressor
 from .model import MultivariateProbit
 from .results import MultivariateProbitProba
 
-__version__ = "0.3.5"
+__version__ = "0.3.6"
 
 __all__ = [
     "MultivariateProbit",
