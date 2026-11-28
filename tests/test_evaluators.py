@@ -120,7 +120,8 @@ def test_orthant_without_key_runs_at_low_resolution_up_to_three(tmp_path):
 @orthant_built
 @pytest.mark.parametrize(
     "d, resolution, message",
-    [(4, "low", "n=4 requires a license"), (3, "high", "resolution='high' requires a license")],
+    [(4, "low", "n=4 requires a license"), (3, "high", "resolution='high' requires a license"),
+     (3, "surgical", "resolution='surgical' requires a license")],
 )
 def test_orthant_without_key_refuses_rather_than_falling_back(tmp_path, d, resolution, message):
     out = _run_orthant(
@@ -209,3 +210,21 @@ def test_orthant_loads_an_extension_from_memory():
     with open(ORTHANT_DIR / f"_ofree.{_tag()}.so", "rb") as f:
         mod = _import_extension(f.read(), "_ofree")
     assert callable(mod.cdf)
+
+
+@orthant_built
+@pytest.mark.skipif(not os.environ.get("ORTHANT_KEY"), reason="needs $ORTHANT_KEY")
+def test_orthant_surgical_with_key(tmp_path):
+    out = _run_orthant(
+        """
+        eta, Y, corr = problem(5)
+        corr[:2, :2] = 0.8
+        np.fill_diagonal(corr, 1.0)
+        got = pattern_prob(eta, Y, corr, evaluator="orthant", resolution="surgical")
+        ref = pattern_prob(eta, Y, corr)
+        assert np.abs(got - ref).max() < 2e-3, np.abs(got - ref).max()
+        """,
+        key=os.environ["ORTHANT_KEY"],
+        tmp_path=tmp_path,
+    )
+    assert out.returncode == 0, out.stderr
