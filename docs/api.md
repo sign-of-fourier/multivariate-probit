@@ -90,6 +90,27 @@ model.correlation_, signs=2 * y - 1)` is `P(Y = y | x)` for one pattern `y`; see
 the
 [quantecarlo README](https://github.com/sign-of-fourier/quantecarlo#orthant-probabilities-orthant_cdf).
 
+#### Gradient: `orthant.cdf_grad` (from 0.3.7, licensed)
+
+`orthant.cdf_grad(upper, cov, mean=None, *, resolution="high", dup_corr=0.03, chunk=256)`
+returns `(P, dupper, dcov, analytic)`, for optimisers that move the limits or the
+covariance, such as a chance constraint `P(all products clear their hurdle) >= 0.95`
+solved with SLSQP:
+
+- `P` is the same value `orthant.cdf` returns at that `resolution` (`"low"`, `"high"` or `"highest"`).
+- `dupper` is dP/dupper, shaped like `upper`. dP/dmean = -`dupper`.
+- `dcov` is dP/dcov, symmetric, so for a symmetric change of cov, dP ≈ Σ `dcov_ij` · Δcov_ij. Moving one
+  off-diagonal pair cov_ij = cov_ji by h changes P by 2 · `dcov_ij` · h.
+- `analytic` is True where the gradient is exact, which costs about 1.3-1.5 `cdf` calls at d = 48 (finite
+  differences on the limits alone take 2d + 1 = 97). Rows with a near-duplicate pair (|corr| ≥ 1 - `dup_corr`),
+  a zero variance, a mostly negative correlation pattern, d ≤ 2, or the deep-tail recompute get central differences
+  of `cdf` itself instead, at about 2d + d(d + 1) calls per row.
+
+The gradient is the derivative of the returned P, not of the true probability, so P and gradient
+describe one function and can go to the optimiser together. Clipped values (exactly 0 or 1) have a zero
+gradient. P can jump at the near-duplicate threshold, and so can the gradient. Without a key,
+`cdf_grad` raises `ValueError`.
+
 ### Attributes
 
 | Name | Shape | Meaning |

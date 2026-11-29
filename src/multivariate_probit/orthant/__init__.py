@@ -1,6 +1,7 @@
 """orthant -- multivariate-normal orthant probabilities, P(X <= upper).
 
-On import this binds ``orthant.cdf`` to one of two binaries:
+On import this binds ``orthant.cdf`` and ``orthant.cdf_grad`` to one of two binaries
+(``cdf_grad``, the probability with its gradient, is paid only):
 
 * a valid key present  -> the paid binary is decrypted in memory and bound;
   full accuracy, unlimited dimension.
@@ -25,7 +26,7 @@ import struct
 import sys
 import tempfile
 
-__all__ = ["cdf", "activate"]
+__all__ = ["cdf", "cdf_grad", "activate"]
 
 _URL = "https://quantecarlo.com/orthant_key"
 _DIR = os.path.dirname(os.path.abspath(__file__))
@@ -148,6 +149,17 @@ def _free_cdf(free):
     return cdf
 
 
+def _free_cdf_grad(*args, **kwargs):
+    """cdf and its gradient (P, dupper, dcov, analytic). Requires a license."""
+    raise ValueError("orthant: cdf_grad requires a license (free mode has cdf at n<=3, "
+                     "resolution='low' only). Get a key: %s, then orthant.activate(key)" % _URL)
+
+
+def _bind_paid(mod):
+    globals()["cdf"] = mod.cdf
+    globals()["cdf_grad"] = getattr(mod, "cdf_grad", _free_cdf_grad)
+
+
 def activate(key):
     """Bind the paid binary with ``key``, at any time; return ``"paid"``.
 
@@ -169,7 +181,7 @@ def activate(key):
     except Exception as e:
         raise ValueError("orthant: key not accepted by this binary (%s). "
                          "Renew or get a key: %s" % (type(e).__name__, _URL)) from None
-    globals()["cdf"] = _import_extension(data, "_ocore").cdf
+    _bind_paid(_import_extension(data, "_ocore"))
     tier, _notice = "paid", None
     return tier
 
@@ -194,7 +206,7 @@ def _bind():
                       "         Renew or get a key: %s\n" % _URL)
         else:
             try:
-                globals()["cdf"] = _import_extension(data, "_ocore").cdf
+                _bind_paid(_import_extension(data, "_ocore"))
                 return "paid"
             except Exception as e:
                 # The key was right; loading the binary failed. Say so
@@ -210,6 +222,7 @@ def _bind():
                   "%s\n" % _URL)
 
     globals()["cdf"] = _free_cdf(_load_free(tag).cdf)
+    globals()["cdf_grad"] = _free_cdf_grad
     _notice = notice
     return "free"
 

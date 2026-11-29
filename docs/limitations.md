@@ -115,7 +115,8 @@ version gets an `ImportError` when it is selected. Without a key it is limited t
 **No analytic gradient for the Σ MLE.** `dependence="joint"` is derivative-free
 (Nelder-Mead) only. A closed-form gradient with respect to the correlation
 entries would allow a quasi-Newton method and would materially widen the usable
-range of d.
+range of d. (`orthant.cdf_grad`, from 0.3.7, gives the gradient of a single orthant probability, but the
+fit does not use it.)
 
 **Rare outcomes across folds.** No special handling for an outcome too rare to
 appear in every cross-validation fold. A fold with a single-class training

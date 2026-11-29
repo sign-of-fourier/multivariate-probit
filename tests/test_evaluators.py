@@ -256,3 +256,49 @@ def test_orthant_tiny_probabilities_stay_positive(tmp_path):
         tmp_path=tmp_path,
     )
     assert out.returncode == 0, out.stderr
+
+
+@orthant_built
+@pytest.mark.skipif(not os.environ.get("ORTHANT_KEY"), reason="needs $ORTHANT_KEY")
+def test_orthant_cdf_grad_matches_cdf_and_finite_differences(tmp_path):
+    out = _run_orthant(
+        """
+        from multivariate_probit import orthant
+        g = np.random.default_rng(7); d = 8
+        L = g.standard_normal((4, d, 3)) * 0.6
+        cov = L @ L.transpose(0, 2, 1) + np.eye(d)
+        up = g.normal(0.5, 1.0, (4, d))
+        for r in ("low", "high", "highest"):
+            P, gu, gc, ana = orthant.cdf_grad(up, cov, resolution=r)
+            np.testing.assert_allclose(P, orthant.cdf(up, cov, resolution=r), rtol=1e-12, atol=1e-15)
+            assert ana.all() and gu.shape == (4, d) and gc.shape == (4, d, d)
+            h = 1e-6
+            for i, j in ((0, 0), (1, 3)):
+                E = np.zeros((d, d)); E[i, j] = E[j, i] = h
+                fd = (orthant.cdf(up, cov + E, resolution=r) - orthant.cdf(up, cov - E, resolution=r)) / (2 * h)
+                np.testing.assert_allclose(gc[:, i, j] * (1 if i == j else 2), fd, rtol=1e-5, atol=1e-9)
+            e = np.zeros(d); e[2] = h
+            fd = (orthant.cdf(up + e, cov, resolution=r) - orthant.cdf(up - e, cov, resolution=r)) / (2 * h)
+            np.testing.assert_allclose(gu[:, 2], fd, rtol=1e-5, atol=1e-9)
+        """,
+        key=os.environ["ORTHANT_KEY"],
+        tmp_path=tmp_path,
+    )
+    assert out.returncode == 0, out.stderr
+
+
+@orthant_built
+def test_orthant_cdf_grad_needs_a_key(tmp_path):
+    out = _run_orthant(
+        """
+        from multivariate_probit import orthant
+        try:
+            orthant.cdf_grad(np.zeros(2), np.eye(2))
+        except ValueError as e:
+            assert "license" in str(e)
+        else:
+            raise AssertionError("cdf_grad ran without a key")
+        """,
+        tmp_path=tmp_path,
+    )
+    assert out.returncode == 0, out.stderr

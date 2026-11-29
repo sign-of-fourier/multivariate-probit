@@ -153,6 +153,9 @@ a key it runs d ≤ 3 at `resolution="low"`. The key is read from `$ORTHANT_KEY`
 `~/.orthant/key` at import, or passed in code with
 `from multivariate_probit import orthant; orthant.activate(key)` (on Spark, call it inside
 the function the workers run). Key: [quantecarlo.com/orthant_key](https://quantecarlo.com/orthant_key).
+With a key, `orthant.cdf_grad` also returns the gradient of P with respect to the limits and
+the covariance, at about 1.5x the cost of `cdf`, for chance-constrained optimisation
+([docs/api.md](https://github.com/sign-of-fourier/multivariate-probit/blob/main/docs/api.md#gradient-orthantcdf_grad-from-037-licensed)).
 
 Benchmarks against other tools: [docs/benchmarks.md](https://github.com/sign-of-fourier/multivariate-probit/blob/main/docs/benchmarks.md).
 
